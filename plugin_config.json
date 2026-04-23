@@ -1,0 +1,72 @@
+{
+  "apiKey": {
+    "title": "MiniMax API Key",
+    "description": "在 https://platform.minimaxi.com 开放平台获取，用于调用音乐生成接口。请勿将填写后的真实密钥提交到公开仓库。",
+    "type": "string",
+    "default": "",
+    "value": ""
+  },
+  "baseUrl": {
+    "title": "API 基础地址",
+    "description": "一般无需修改，默认官方接口地址",
+    "type": "string",
+    "default": "https://api.minimaxi.com",
+    "value": "https://api.minimaxi.com"
+  },
+  "model": {
+    "title": "音乐模型",
+    "description": "可选值：music-2.6（推荐，付费/Token Plan 用户）、music-2.6-free（免费限流版）。翻唱会自动切换到 music-cover / music-cover-free",
+    "type": "string",
+    "default": "music-2.6",
+    "value": "music-2.6"
+  },
+  "useFreeModelFallback": {
+    "title": "无 Token Plan 时使用免费版模型",
+    "description": "开启后，若当前账号未订阅 Token Plan，将自动改用 music-2.6-free / music-cover-free（RPM 较低）",
+    "type": "bool",
+    "default": false,
+    "value": false
+  },
+  "outputDir": {
+    "title": "音乐保存目录",
+    "description": "生成文件的绝对路径。留空则保存到本插件目录下的 generated_music 文件夹",
+    "type": "string",
+    "default": "",
+    "value": ""
+  },
+  "audioFormat": {
+    "title": "音频格式",
+    "description": "输出格式：mp3、wav 或 pcm",
+    "type": "string",
+    "default": "mp3",
+    "value": "mp3"
+  },
+  "sampleRate": {
+    "title": "采样率 (Hz)",
+    "description": "常用：16000、24000、32000、44100",
+    "type": "int",
+    "default": 44100,
+    "value": 44100
+  },
+  "bitrate": {
+    "title": "比特率 (bps)",
+    "description": "常用：32000、64000、128000、256000",
+    "type": "int",
+    "default": 256000,
+    "value": 256000
+  },
+  "aigcWatermark": {
+    "title": "添加 AIGC 水印",
+    "description": "在音频末尾添加水印标识（仅非流式请求生效）",
+    "type": "bool",
+    "default": false,
+    "value": false
+  },
+  "lyricsOptimizer": {
+    "title": "自动优化/生成歌词",
+    "description": "开启后，若调用时未提供歌词，系统会根据 prompt 描述自动生成歌词（仅 music-2.6 系列支持）",
+    "type": "bool",
+    "default": false,
+    "value": false
+  }
+}

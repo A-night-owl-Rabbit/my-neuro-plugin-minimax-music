@@ -1,0 +1,6 @@
+generated_music/
+*.mp3
+*.wav
+*.pcm
+.DS_Store
+Thumbs.db
