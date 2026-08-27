@@ -207,8 +207,10 @@ class MinimaxMusicPlugin extends Plugin {
     }
 
     _normalizeConfig() {
-        this._config.sampleRate = parseInt(this._config.sampleRate, 10) || DEFAULT_CONFIG.sampleRate;
-        this._config.bitrate = parseInt(this._config.bitrate, 10) || DEFAULT_CONFIG.bitrate;
+        const rawSR = parseInt(this._config.sampleRate, 10);
+        this._config.sampleRate = (Number.isFinite(rawSR) && rawSR > 0) ? rawSR : DEFAULT_CONFIG.sampleRate;
+        const rawBR = parseInt(this._config.bitrate, 10);
+        this._config.bitrate = (Number.isFinite(rawBR) && rawBR > 0) ? rawBR : DEFAULT_CONFIG.bitrate;
         if (!this._config.baseUrl) this._config.baseUrl = DEFAULT_CONFIG.baseUrl;
         if (!this._config.model || !SUPPORTED_MODELS.includes(this._config.model)) {
             this._config.model = DEFAULT_CONFIG.model;
@@ -277,11 +279,16 @@ class MinimaxMusicPlugin extends Plugin {
             Authorization: `Bearer ${this._config.apiKey}`
         };
 
+        // 为请求设置超时，避免端点无响应时无限挂起（音乐生成较慢，默认给足 10 分钟）
+        const rawTimeout = Number(this._config.timeoutMs);
+        const timeoutMs = (Number.isFinite(rawTimeout) && rawTimeout > 0) ? rawTimeout : 600000;
+
         try {
             const response = await fetch(url, {
                 method: 'POST',
                 headers,
-                body: JSON.stringify(body)
+                body: JSON.stringify(body),
+                signal: AbortSignal.timeout(timeoutMs)
             });
             const data = await response.json();
 
@@ -307,21 +314,52 @@ class MinimaxMusicPlugin extends Plugin {
 
             return { success: true, data };
         } catch (error) {
+            if (error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+                return { success: false, error: `请求超时：MiniMax 接口在 ${Math.round(timeoutMs / 1000)} 秒内未响应，请稍后重试` };
+            }
             return { success: false, error: error.message };
         }
     }
 
+    // 清洗模型传入的文件名：替换路径分隔符/穿越(..)与 Windows 非法字符，超长截断，空则回退时间戳
+    _sanitizeFilename(name) {
+        return String(name || '')
+            .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
+            .replace(/\.\.+/g, '_')
+            .replace(/\s+/g, '_')
+            .replace(/_+/g, '_')
+            .replace(/^_+|_+$/g, '')
+            .slice(0, 80);
+    }
+
     _saveAudioFile(hexData, filename, format) {
-        const outputDir = this._resolveOutputDir();
-        if (!fs.existsSync(outputDir)) {
-            fs.mkdirSync(outputDir, { recursive: true });
-        }
-        const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-        const finalFilename = filename || `music_${timestamp}`;
-        const filePath = path.join(outputDir, `${finalFilename}.${format}`);
         const buffer = Buffer.from(hexData, 'hex');
-        fs.writeFileSync(filePath, buffer);
-        return filePath;
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        const finalFilename = this._sanitizeFilename(filename) || `music_${timestamp}`;
+        const fileLeaf = `${finalFilename}.${format}`;
+
+        const preferredDir = this._resolveOutputDir();
+        const fallbackDir = path.join(this._pluginDir, 'generated_music');
+
+        try {
+            if (!fs.existsSync(preferredDir)) {
+                fs.mkdirSync(preferredDir, { recursive: true });
+            }
+            const filePath = path.join(preferredDir, fileLeaf);
+            fs.writeFileSync(filePath, buffer);
+            return { path: filePath, fallback: false };
+        } catch (primaryError) {
+            // 配置目录无法创建/写入（如盘符缺失）时，回退到插件内置目录，绝不丢弃已付费音频
+            if (path.resolve(preferredDir) === path.resolve(fallbackDir)) {
+                throw primaryError;
+            }
+            if (!fs.existsSync(fallbackDir)) {
+                fs.mkdirSync(fallbackDir, { recursive: true });
+            }
+            const filePath = path.join(fallbackDir, fileLeaf);
+            fs.writeFileSync(filePath, buffer);
+            return { path: filePath, fallback: true, reason: primaryError.message };
+        }
     }
 
     _formatResult(filePath, data, headerEmoji = '🎵', headerText = '音乐生成成功！') {
@@ -407,11 +445,14 @@ class MinimaxMusicPlugin extends Plugin {
 
         try {
             const format = this._config.audioFormat || 'mp3';
-            const filePath = this._saveAudioFile(data.data.audio, filename, format);
+            const saved = this._saveAudioFile(data.data.audio, filename, format);
             const header = instrumental
                 ? ['🎼', `纯音乐生成成功！[${model}]`]
                 : ['🎵', `音乐生成成功！[${model}]`];
-            return this._formatResult(filePath, data, header[0], header[1]);
+            const fallbackNote = saved.fallback
+                ? `\n\n⚠️ 配置的保存目录不可用（${saved.reason}），已改存到插件默认目录。`
+                : '';
+            return this._formatResult(saved.path, data, header[0], header[1]) + fallbackNote;
         } catch (saveError) {
             return `生成成功但保存失败：${saveError.message}`;
         }
@@ -475,8 +516,11 @@ class MinimaxMusicPlugin extends Plugin {
 
         try {
             const format = this._config.audioFormat || 'mp3';
-            const filePath = this._saveAudioFile(data.data.audio, filename, format);
-            return this._formatResult(filePath, data, '🎤', `翻唱生成成功！[${model}]`);
+            const saved = this._saveAudioFile(data.data.audio, filename, format);
+            const fallbackNote = saved.fallback
+                ? `\n\n⚠️ 配置的保存目录不可用（${saved.reason}），已改存到插件默认目录。`
+                : '';
+            return this._formatResult(saved.path, data, '🎤', `翻唱生成成功！[${model}]`) + fallbackNote;
         } catch (saveError) {
             return `生成成功但保存失败：${saveError.message}`;
         }

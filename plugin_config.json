@@ -1,7 +1,7 @@
 {
   "apiKey": {
     "title": "MiniMax API Key",
-    "description": "在 https://platform.minimaxi.com 开放平台获取，用于调用音乐生成接口。请勿将填写后的真实密钥提交到公开仓库。",
+    "description": "在 https://platform.minimaxi.com 开放平台获取，用于调用音乐生成接口",
     "type": "string",
     "default": "",
     "value": ""
@@ -25,14 +25,14 @@
     "description": "开启后，若当前账号未订阅 Token Plan，将自动改用 music-2.6-free / music-cover-free（RPM 较低）",
     "type": "bool",
     "default": false,
-    "value": false
+    "value": true
   },
   "outputDir": {
     "title": "音乐保存目录",
     "description": "生成文件的绝对路径。留空则保存到本插件目录下的 generated_music 文件夹",
     "type": "string",
     "default": "",
-    "value": ""
+    "value": "K:\\\\neruo\\\\my-neuro-main\\\\肥牛的秘密基地\\\\肥牛的音乐广场"
   },
   "audioFormat": {
     "title": "音频格式",

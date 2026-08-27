@@ -1,7 +1,7 @@
 {
   "name": "minimax-music",
   "displayName": "MiniMax 音乐生成",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "author": "my-neuro",
   "description": "使用 MiniMax AI 生成原创音乐（music-2.6），原生支持人声歌曲、纯音乐/BGM 及参考音频翻唱（music-cover），支持自动歌词生成与 AIGC 水印",
   "main": "index.js",
