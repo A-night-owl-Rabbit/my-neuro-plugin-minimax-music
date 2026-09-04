@@ -1,10 +1,15 @@
 # MiniMax 音乐生成（my-neuro 社区插件）
 
+> [my-neuro(肥牛)](https://github.com/morettt/my-neuro) 社区插件发布仓库 · 需要 MiniMax API Key · 当前版本：2.0.1
+
 **my-neuro** 生态下的 **live-2d 社区插件**，对接 [MiniMax 音乐生成 API](https://platform.minimaxi.com/docs/api-reference/music-generation)，在桌宠对话中通过工具调用完成 **原创歌曲**、**纯音乐 / BGM** 与 **参考音频翻唱** 等能力。
 
-**仓库地址：** <https://github.com/A-night-owl-Rabbit/my-neuro-plugin-minimax-music>
+## 这是什么？（给完全没接触过的小白）
 
----
+- **插件**：给肥牛加功能的"扩展包"，放进插件文件夹、重启一次就生效
+- 装上它，你对肥牛说「给我写一首关于熬夜的歌」，它就会调用 MiniMax 的 AI 音乐模型，**真的生成一首带人声的原创歌曲**（自动写词 + 作曲 + 演唱），存成 mp3 放在你指定的文件夹里
+- **API Key**：在 MiniMax 开放平台注册账号后获得的一串密钥，生成音乐按量计费；也有免费限流版模型可用（`music-2.6-free`）
+- 三种玩法：原创歌曲（可自动写词）、纯音乐 BGM（无人声）、翻唱（给一段参考音频，换个风格唱）
 
 ## 功能概览
 
@@ -25,7 +30,15 @@
 
 ---
 
-## 安装方式
+## 安装教程
+
+**方式一（推荐）：WebUI 插件广场一键安装**
+
+1. 打开 my-neuro 的 WebUI 控制面板 → 「广场」→ 插件广场
+2. 找到本插件，点击安装（已装过则点更新）
+3. 重启 Live2D 桌宠
+
+**方式二：手动安装**
 
 将整个插件目录放到 my-neuro 的社区插件路径下，例如：
 
@@ -36,6 +49,13 @@ live-2d/plugins/community/minimax-music/
 目录内应包含 `index.js`、`metadata.json`、`plugin_config.json`。
 
 在 my-neuro 中启用插件后，于 **插件设置** 中填写 **MiniMax API Key**（或使用工具 `minimax_music_config` 运行时写入，仍会落盘到 `plugin_config.json`）。
+
+**API Key 申请步骤**：
+
+1. 打开 [MiniMax 开放平台](https://platform.minimaxi.com) 注册账号
+2. 在控制台的 API Key 管理页创建一把 Key 并复制
+3. 确认账户有音乐接口权限与额度（未订阅 Token Plan 可开 `useFreeModelFallback` 自动走免费版）
+4. 粘贴到插件配置的 `apiKey` 并保存
 
 ---
 
@@ -71,6 +91,43 @@ live-2d/plugins/community/minimax-music/
 | `minimax_music_status` | 查看当前配置与输出目录内音频数量 |
 
 歌词可使用结构标签，例如：`[Intro]`、`[Verse]`、`[Chorus]`、`[Bridge]`、`[Outro]` 等（详见插件状态输出中的完整列表）。
+
+---
+
+## 使用教程（照着说就行）
+
+配置好 Key 并重启后，直接开口：
+
+- 「给我写一首关于熬夜修仙的原创歌曲，风格轻快」→ 生成带人声的原创歌（没给歌词时可开 `lyricsOptimizer` 自动写词）
+- 「来一段适合写作业时听的纯音乐 BGM」→ 无人声纯音乐
+- 「把这段音频翻唱成慢节奏版本 + 音频链接/本地音频」→ 翻唱模式
+- 「你的音乐配置是什么？」→ 肥牛用 `minimax_music_status` 汇报当前配置和已生成的曲目数
+
+生成完成后肥牛会告诉你文件存在哪个文件夹。
+
+## 常见问题（FAQ）
+
+- **提示额度/权限不足？** 未订阅 Token Plan 时开 `useFreeModelFallback` 自动切免费版（限流较高，请求别太频繁）；或去开放平台订阅/充值。
+- **生成存在哪了？** 默认插件目录下 `generated_music/`；建议在配置 `outputDir` 里改成你自己的音乐文件夹（绝对路径）。
+- **翻唱怎么用？** 需要提供参考音频（URL 或 Base64），插件会自动切换到 `music-cover` 系模型。
+- **生成的歌有 AIGC 水印吗？** 默认不加，`aigcWatermark` 开启后在音频末尾追加水印标识。
+- **Key 是隐私吗？** 是，只存本机 `plugin_config.json`，别提交到 Git 或发给别人。
+
+## 故障排查
+
+1. 日志搜 `minimax` 或 `music`，可看到每次调用的请求与报错
+2. 报 401/403 检查 Key；报限流就等一会儿或换免费版模型
+3. 还有问题请到 [本仓库 Issues](https://github.com/A-night-owl-Rabbit/my-neuro-plugin-minimax-music/issues) 提问
+
+## 更新与卸载
+
+- **更新**：插件广场点更新，或手动覆盖 `community/minimax-music/` 后重启；已生成的音乐不受影响
+- **卸载**：WebUI「插件管理」停用并删除 `live-2d/plugins/community/minimax-music/` 文件夹；想留着生成的歌就先把 `generated_music/` 里的文件拷走
+
+## 版本
+
+- **2.0.1**：music-2.6 系模型、纯音乐、翻唱、自动歌词、免费版回退（详见功能概览）。
+- 本教程最后更新：2026-09
 
 ---
 
